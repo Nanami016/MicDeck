@@ -1,0 +1,1975 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="light dark" />
+  <title>Mic Series Mobile Receiver 电脑控制台</title>
+
+  
+
+
+<style>
+/* Original MicDeck console primitives. */
+
+:root {
+ --md-paper: #f2f2f0; --md-panel: #fff; --md-ink: #171717; --md-ink-2: #606060;
+ --md-rule: #d5d5d2; --md-chip: #e2e2df; --md-signal: #fffa00; --md-on-signal: #171717;
+ --md-font-ui: 'Saira Variable', 'Saira', -apple-system, sans-serif;
+ --md-font-text: -apple-system, sans-serif; --md-font-mono: ui-monospace, monospace;
+ --md-pad: clamp(16px, 4vw, 40px); --md-snap: ease-out; --md-mech: ease-in-out;
+ color-scheme: light;
+}
+*,*::before,*::after {box-sizing:border-box}
+html,body {margin:0; background:var(--md-paper); color:var(--md-ink)}
+body.md {font: 15px/1.6 var(--md-font-ui); overflow-x:hidden; -webkit-font-smoothing:antialiased}
+a {color:inherit; text-decoration:none} button {font:inherit} a,button:not(:disabled) {cursor:pointer}
+:focus-visible {outline:2px solid currentColor;outline-offset:3px}
+[hidden]{display:none!important}
+.md-tri {display:grid;grid-template-columns:repeat(3,1fr);height:3px}
+.md-tri i:nth-child(1){background:#ed00e5}.md-tri i:nth-child(2){background:var(--md-signal)}.md-tri i:nth-child(3){background:#00e8a3}
+.md-cmdbar {display:flex;align-items:stretch;gap:20px;padding:0 var(--md-pad);background:#181818;color:#dedede;min-height:56px;flex-wrap:wrap}
+.md-cmdbar .brand {display:flex;align-items:center;gap:11px;font-weight:800;flex:none;white-space:nowrap;min-width:163px;font-stretch:125%}
+.md-cmdbar .seal {width:36px;height:36px;display:grid;place-items:center;background:var(--md-signal);color:#181818;clip-path:polygon(0 0,100% 0,100% 76%,76% 100%,0 100%)}
+.md-cmdbar nav {display:flex;align-items:stretch;flex:1;gap:1px}
+.md-cmdbar nav a {display:flex;flex-direction:column;justify-content:center;padding:10px 16px;font-size:16px;font-weight:700;font-stretch:112%;line-height:1.05;letter-spacing:.03em;white-space:nowrap;color:#bcbcbc}
+.md-cmdbar nav a small {margin-top:4px;font-size:10px;letter-spacing:.12em;text-transform:uppercase;font-weight:500}
+.md-cmdbar nav a[aria-current] {background:var(--md-signal);color:#171717;clip-path:polygon(0 0,100% 0,100% calc(100% - 16px),calc(100% - 16px) 100%,0 100%)}
+.md-cmdbar nav a:not([aria-current]):hover{color:#fff;background:#272727}
+.md-cmdbar .util{display:flex;align-items:center;justify-content:flex-end;flex:none}
+.md-btn {border:0;background:var(--fill,var(--md-chip));color:var(--md-ink);padding:.55rem 1.3rem;white-space:nowrap;font-size:.88rem;font-weight:700;line-height:1.2;min-height:37px;clip-path:polygon(0 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%)}
+.md-btn.small{font-size:.72rem;padding:.48rem 1.1rem;min-height:29px}.md-btn.go{--fill:var(--md-signal)}
+.md-btn:enabled:hover,.md-btn:enabled:focus-visible{background:var(--md-signal);color:var(--md-on-signal)}.md-btn:disabled{cursor:default}
+.md-btn.danger:enabled{color:#b2221d}
+.md-btn.danger:enabled:hover,.md-btn.danger:enabled:focus-visible{background:#a82020;color:white}
+.md-panel {background:var(--md-panel);position:relative;border:none;isolation:isolate;min-width:0}
+.md-panel:not(.cut-br):not(.cut-tr){padding:19px;border:1px solid var(--md-rule)}
+.md-panel.log-panel{border-color:#181818}
+.md-panel::before {content:'';position:absolute;top:0;left:0;width:14%;height:4px;background:var(--md-ink);z-index:1}
+.md-panel.cut-br{clip-path:polygon(0 0,100% 0,100% calc(100% - 37px),calc(100% - 37px) 100%,0 100%)}
+.md-panel.cut-tr{clip-path:polygon(0 0,calc(100% - 37px) 0,100% 37px,100% 100%,0 100%)}
+.md-panel > h2 {display:flex;gap:12px;align-items:flex-start;margin:0 0 10px;font-size:15px;font-weight:700;line-height:1.25}
+.md-eyebrow {text-transform:uppercase;font-size:.71rem;font-weight:650;font-stretch:112%;letter-spacing:.15em;color:var(--md-ink-2);line-height:1.35}
+.md-eyebrow.slash::before{content:'// ';letter-spacing:.13em}
+.md-pair{display:flex;flex-direction:column;align-items:flex-start;gap:2px}
+.md-pair > :last-child{font-family:var(--md-font-ui);color:inherit;font-size:1rem;font-weight:750}
+.md-ledger{list-style:none;margin:0;padding:0;border-top:1px solid var(--md-rule)}
+.md-ledger>li{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0;padding:11px 0;border-bottom:1px solid var(--md-rule);font-family:var(--md-font-text);font-size:.83rem}
+.md-field{font-family:var(--md-font-ui);font-size:.83rem;color:var(--md-ink-2);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.md-state{font-size:.62rem;line-height:1.1;padding:4px 6px;border:1px solid currentColor;color:var(--md-ink-2);font-weight:600;white-space:nowrap}
+.md-notice{border:1px solid var(--md-ink);padding:10px 14px;background:var(--md-panel)}.md-notice[data-flag]::before{content:attr(data-flag);background:var(--md-signal);font-size:.7rem;padding:2px 5px;font-weight:700;white-space:nowrap}
+/* No ambient contour artwork: clean, neutral console background. */
+
+/* Product layout adapted from mic-series-mobile-receiver-control, MIT. */
+
+
+@font-face {
+  font-family: 'Saira Variable';
+  src: url(@Saira.ttf@) format('truetype');
+  font-weight: 100 900;
+  font-stretch: 50% 125%;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --md-font-ui: 'Saira Variable', 'Saira', 'Microsoft YaHei UI', 'Noto Sans SC', sans-serif;
+  --md-font-text: 'Microsoft YaHei UI', 'Noto Sans SC', 'Segoe UI', sans-serif;
+  --app-max: 1340px;
+  --app-gap: 16px;
+}
+
+html {
+  background: var(--md-paper);
+}
+
+body {
+  min-height: 100dvh;
+}
+
+/* ---------- command bar ---------- */
+
+.md-cmdbar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  border-bottom: 1px solid #2a2a2a;
+}
+
+.brand-copy {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.05;
+  gap: 2px;
+}
+
+.brand-en {
+  font-size: 0.98rem;
+  letter-spacing: 0.08em;
+}
+
+.brand-copy small {
+  font-size: 0.53rem;
+  font-weight: 500;
+  letter-spacing: 0.2em;
+  color: #a8a8a8;
+}
+
+.md-cmdbar .util {
+  gap: 0.85rem;
+}
+
+.md-cmdbar .util .md-btn {
+  --fill: #2b2b2b;
+  color: #ededed;
+}
+
+.md-cmdbar .util .md-btn:is(:hover,:focus-visible):enabled {
+  color: var(--md-on-signal);
+}
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding-right: 0.4rem;
+  font-family: var(--md-font-ui);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #d8d8d8;
+  white-space: nowrap;
+}
+
+.link > i {
+  display: block;
+  width: 8px;
+  height: 8px;
+  background: var(--md-signal);
+  box-shadow: 0 0 0 1px #161616;
+}
+
+.link.is-off > i {
+  background: #5a5a5a;
+}
+
+.link.is-warn > i {
+  background: transparent;
+  outline: 1px solid var(--md-signal);
+}
+
+/* ---------- page frame ---------- */
+
+main {
+  max-width: var(--app-max);
+  margin: 0 auto;
+  padding: 28px var(--md-pad) 0;
+}
+
+.hero {
+  padding-top: 2px;
+}
+
+.hero-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 2rem;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--md-rule);
+}
+
+.hero-title {
+  min-width: 0;
+}
+
+.hero h1 {
+  margin: 6px 0 0;
+  font-family: var(--md-font-ui);
+  font-size: clamp(2.1rem, 4.4vw, 3.5rem);
+  font-weight: 800;
+  font-stretch: 125%;
+  line-height: 0.98;
+  letter-spacing: -0.035em;
+  white-space: nowrap;
+}
+
+.hero h1 > span {
+  color: inherit;
+  margin-left: 0.16em;
+  font-size: 0.86em;
+  letter-spacing: -0.02em;
+}
+
+.hero-sub {
+  margin: 12px 0 0;
+  color: var(--md-ink-2);
+  font-family: var(--md-font-text);
+  font-size: 0.83rem;
+  line-height: 1.6;
+}
+
+.hero-fields {
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.hero-field {
+  min-width: 7.2rem;
+  padding: 2px 1.1rem 2px 0.95rem;
+  border-left: 1px solid var(--md-rule);
+}
+
+.hero-field:first-child {
+  border-left: 0;
+}
+
+.hero-field small {
+  display: block;
+  color: var(--md-ink-2);
+  font-family: var(--md-font-ui);
+  font-size: 0.6rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.hero-field b {
+  display: block;
+  margin-top: 4px;
+  font-family: var(--md-font-ui);
+  font-size: 0.78rem;
+  font-stretch: 112%;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* ---------- notice ---------- */
+
+.app-notice {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 0 0 16px;
+  padding-block: 0.7rem;
+}
+
+.app-notice[hidden] {
+  display: none;
+}
+
+.app-notice #noticeText {
+  flex: 1;
+  line-height: 1.55;
+}
+
+.app-notice .md-btn {
+  flex: 0 0 auto;
+}
+
+/* ---------- dashboard ---------- */
+
+.board {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.05fr) minmax(0, 0.9fr);
+  gap: var(--app-gap);
+  margin-top: 20px;
+}
+
+.panel-gain,
+.panel-channel,
+.panel-power {
+  display: flex;
+  flex-direction: column;
+  min-height: 326px;
+  padding: 18px 18px 16px;
+  overflow: hidden;
+}
+
+.panel-note {
+  align-self: flex-start;
+  margin-top: 2px;
+  color: var(--md-ink-2);
+  font-family: var(--md-font-ui);
+  font-size: 0.6rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.readout {
+  display: flex;
+  align-items: baseline;
+  gap: 0.55rem;
+  margin: 18px 0 8px;
+}
+
+.readout b {
+  font-family: var(--md-font-ui);
+  font-size: clamp(3.4rem, 5.2vw, 4.9rem);
+  font-stretch: 112%;
+  font-weight: 800;
+  line-height: 0.85;
+  letter-spacing: -0.045em;
+  font-variant-numeric: tabular-nums;
+}
+
+.readout .unit {
+  color: var(--md-ink-2);
+  font-family: var(--md-font-ui);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.channel-readout {
+  margin-top: 20px;
+}
+
+.channel-readout b {
+  font-size: clamp(2.2rem, 3.6vw, 3.3rem);
+  letter-spacing: 0.005em;
+}
+
+.channel-readout .unit {
+  font-size: 0.68rem;
+}
+
+.panel-copy {
+  margin: 6px 0 12px;
+  color: var(--md-ink-2);
+  font-family: var(--md-font-text);
+  font-size: 0.76rem;
+  line-height: 1.65;
+}
+
+/* gain fader: drag the yellow cap; it snaps to the five real 6 dB steps */
+
+.gain-slider {
+  position: relative;
+  margin: 10px 0 2px;
+  padding: 14px 0 0;
+  outline: none;
+  touch-action: none;
+  user-select: none;
+}
+
+.gain-rail {
+  position: relative;
+  height: 4px;
+  margin: 0 10%;
+  background: var(--md-chip);
+  cursor: pointer;
+  transition: background-color 0.18s var(--md-mech);
+}
+
+.gain-slider:hover .gain-rail {
+  background: color-mix(in srgb, var(--md-chip), var(--md-ink) 10%);
+}
+
+.gain-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(var(--x, 0.75) * 100%);
+  background: var(--md-signal);
+}
+
+.gain-current {
+  position: absolute;
+  top: -6px;
+  left: calc(var(--cur, 3) * 25%);
+  width: 2px;
+  height: 16px;
+  background: var(--md-ink);
+  opacity: 0.38;
+  transform: translateX(-1px);
+}
+
+.gain-thumb {
+  position: absolute;
+  top: 50%;
+  left: calc(var(--x, 0.75) * 100%);
+  width: 20px;
+  height: 30px;
+  background: var(--md-signal);
+  box-shadow: inset 0 0 0 1px var(--md-ink);
+  transform: translate(-50%, -50%);
+  cursor: grab;
+}
+
+/* While dragging the cap follows the pointer exactly. Only when it is let go
+   does it snap to one of the five real 6 dB steps. */
+.gain-slider:not(.is-dragging) .gain-fill {
+  transition: width 0.18s var(--md-snap);
+}
+
+.gain-slider:not(.is-dragging) .gain-thumb {
+  transition: left 0.18s var(--md-snap);
+}
+
+.gain-thumb i {
+  position: absolute;
+  top: 7px;
+  bottom: 7px;
+  left: 50%;
+  width: 1px;
+  background: var(--md-ink);
+  transform: translateX(-50%);
+}
+
+.gain-slider.is-dragging .gain-thumb {
+  cursor: grabbing;
+}
+
+.gain-slider:focus-visible .gain-thumb {
+  box-shadow:
+    inset 0 0 0 1px var(--md-ink),
+    0 0 0 2px var(--md-paper),
+    0 0 0 3px var(--md-ink);
+}
+
+.gain-ticks {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  margin-top: 20px;
+}
+
+.gain-ticks span {
+  justify-self: center;
+  padding: 2px 4px;
+  color: var(--md-ink-2);
+  font-family: var(--md-font-ui);
+  font-size: 0.68rem;
+  font-stretch: 112%;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.gain-ticks span.is-on {
+  background: var(--md-signal);
+  color: var(--md-on-signal);
+  font-weight: 700;
+}
+
+/* channel diagram */
+
+.channel-diagram {
+  border: 1px solid var(--md-rule);
+  background: var(--md-paper);
+  margin: 2px 0 10px;
+  padding: 3px 8px 1px;
+}
+
+.channel-diagram svg {
+  display: block;
+  width: 100%;
+  height: 58px;
+}
+
+.channel-diagram path {
+  fill: none;
+  stroke: var(--md-ink);
+  stroke-width: 1.4;
+  vector-effect: non-scaling-stroke;
+}
+
+.channel-diagram .node {
+  fill: var(--md-signal);
+  stroke: var(--md-ink);
+  stroke-width: 1;
+}
+
+.channel-diagram text {
+  fill: var(--md-ink-2);
+  font-family: var(--md-font-ui);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+}
+
+.diagram-stereo {
+  display: none;
+}
+
+#channelDiagram.is-stereo .diagram-mono {
+  display: none;
+}
+
+#channelDiagram.is-stereo .diagram-stereo {
+  display: block;
+}
+
+/* channel segmented control: current is ink, not yellow */
+
+.seg {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.seg button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 0.62rem 0.8rem;
+  border: 0;
+  background: var(--md-chip);
+  color: var(--md-ink);
+  text-align: left;
+  cursor: pointer;
+  -webkit-mask: linear-gradient(-45deg, transparent 8px, #000 8.5px);
+  mask: linear-gradient(-45deg, transparent 8px, #000 8.5px);
+  transition: background-color 0.2s var(--md-mech), color 0.2s var(--md-mech);
+}
+
+.seg button b {
+  font-family: var(--md-font-ui);
+  font-size: 0.86rem;
+  font-weight: 700;
+}
+
+.seg button small {
+  color: var(--md-ink-2);
+  font-family: var(--md-font-ui);
+  font-size: 0.54rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+}
+
+.seg button:hover {
+  background: color-mix(in srgb, var(--md-chip), var(--md-ink) 12%);
+}
+
+.seg button.is-on {
+  background: var(--md-ink);
+  color: var(--md-panel);
+}
+
+.seg button.is-on small {
+  color: var(--md-panel);
+  opacity: 0.65;
+}
+
+/* the action line at the bottom of each panel */
+
+.panel-foot {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid var(--md-rule);
+}
+
+.panel-foot .md-btn {
+  flex: 0 0 auto;
+}
+
+.foot-note {
+  color: var(--md-ink-2);
+  font-family: var(--md-font-text);
+  font-size: 0.68rem;
+  line-height: 1.4;
+}
+
+/* power panel */
+
+.power-ledger {
+  margin-top: 10px;
+}
+
+.power-ledger li {
+  min-height: 2.9rem;
+}
+
+.power-ledger li > span:first-child {
+  font-family: var(--md-font-text);
+  font-size: 0.8rem;
+}
+
+.power-copy {
+  margin-top: auto;
+  margin-bottom: 0;
+  padding-top: 10px;
+  font-size: 0.7rem;
+}
+
+.switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  color: var(--md-ink);
+  font-family: var(--md-font-ui);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+}
+
+.switch .track {
+  position: relative;
+  display: block;
+  width: 44px;
+  height: 22px;
+  background: var(--md-chip);
+  -webkit-mask: linear-gradient(-45deg, transparent 6px, #000 6.5px);
+  mask: linear-gradient(-45deg, transparent 6px, #000 6.5px);
+  transition: background-color 0.2s var(--md-mech);
+}
+
+.switch .track::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  background: var(--md-ink-2);
+  transition: transform 0.2s var(--md-mech), background-color 0.2s;
+}
+
+.switch[aria-checked='true'] .track {
+  background: var(--md-signal);
+}
+
+.switch[aria-checked='true'] .track::after {
+  transform: translateX(22px);
+  background: var(--md-on-signal);
+}
+
+.switch:disabled {
+  opacity: 1;
+  cursor: not-allowed;
+}
+
+
+/* Extend the original PC panels with the same ledger, ink and signal palette. */
+.extended-panel { margin-top: var(--app-gap); padding: 18px; }
+.extended-panel h2 { margin-bottom: 10px; }
+.settings-columns { display:grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap:26px; align-items:start; }
+.extended-ledger { margin-top:0; }
+.extended-ledger li { gap:12px; min-height:2.7rem; padding:.42rem 0; }
+.extended-ledger li > span:first-child { min-width:0; font-size:.78rem; }
+.extended-ledger .md-field { font-size:.72rem; text-align:right; }
+.monitor-setting { min-width:0; }
+.monitor-setting label { font-size:.8rem; font-weight:600; }
+.monitor-line { display:flex; align-items:center; gap:16px; margin:12px 0 8px; }
+.monitor-line input[type=range] { appearance:none; width:100%; min-width:0; height:4px;background:var(--md-chip);cursor:pointer; }
+.monitor-line input::-webkit-slider-thumb { appearance:none; width:14px;height:24px;background:var(--md-signal);border:1px solid var(--md-ink); }
+.monitor-line input:disabled { cursor:not-allowed; opacity:.55; }
+.monitor-line b { flex:0 0 62px; text-align:right; font-family:var(--md-font-ui); font-variant-numeric:tabular-nums; }
+.monitor-action {display:flex; align-items:center; flex-wrap:wrap; gap:10px;}
+.tx-level-value { display:flex;gap:9px;align-items:center; }
+.device-actions {flex-wrap:wrap;}
+.app-ledger { margin-top:8px; }
+.switch:disabled .track {opacity:.65;}
+.switch .label {min-width:1.1em;text-align:right;}
+@media(max-width:700px){ .settings-columns{grid-template-columns:1fr;gap:14px;} }
+
+/* ---------- sections ---------- */
+
+.section {
+  margin-top: 36px;
+}
+
+.section-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1.5rem;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--md-rule);
+  margin-bottom: 14px;
+}
+
+.section-head h2 {
+  margin: 3px 0 0;
+  font-family: var(--md-font-text);
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.section-head p {
+  margin: 0 0 4px;
+  color: var(--md-ink-2);
+  font-family: var(--md-font-text);
+  font-size: 0.76rem;
+  text-align: right;
+}
+
+/* ---------- transmitters ---------- */
+
+.tx-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--app-gap);
+}
+
+.tx-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 238px;
+  padding: 16px 18px 14px;
+  background: var(--md-panel);
+  border: 1px solid var(--md-rule);
+}
+
+.tx-card::before {
+  content: '';
+  position: absolute;
+  top: -1px;
+  left: -1px;
+  width: 82px;
+  height: 4px;
+  background: var(--md-ink);
+}
+
+.tx-card.is-offline {
+  background: var(--md-panel);
+  border-style: dashed;
+  color: var(--md-ink-2);
+}
+
+.tx-card.is-offline::before {
+  background: var(--md-rule);
+}
+
+.tx-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+}
+
+.tx-no {
+  color: var(--md-ink-2);
+  font-family: var(--md-font-ui);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  white-space: nowrap;
+}
+
+.tx-product {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--md-font-text);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.tx-head .md-state {
+  margin-left: auto;
+  flex: 0 0 auto;
+  font-family: var(--md-font-ui);
+  font-size: 0.58rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.tx-card.is-online .md-state {
+  background: var(--md-signal);
+  color: var(--md-on-signal);
+  border-color: var(--md-signal);
+}
+
+.tx-card.is-charging .md-state {
+  background: var(--md-signal);
+  color: var(--md-on-signal);
+  border-color: var(--md-signal);
+}
+
+.tx-main {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px;
+  margin: 12px 0 10px;
+}
+
+.tx-percent {
+  display: flex;
+  align-items: baseline;
+  gap: 3px;
+  min-width: 0;
+}
+
+.tx-percent b {
+  font-family: var(--md-font-ui);
+  font-size: clamp(2.7rem, 4.2vw, 3.7rem);
+  font-stretch: 112%;
+  font-weight: 800;
+  line-height: 0.85;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+
+.tx-percent > span {
+  color: var(--md-ink-2);
+  font-family: var(--md-font-ui);
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.tx-percent small {
+  display: block;
+  margin-left: 6px;
+  color: var(--md-ink-2);
+  font-family: var(--md-font-ui);
+  font-size: 0.58rem;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+}
+
+.tx-cells {
+  display: flex;
+  gap: 3px;
+  align-items: flex-end;
+  padding-bottom: 3px;
+}
+
+.tx-cell {
+  width: 13px;
+  height: 28px;
+  background: var(--md-chip);
+  transition: background-color 0.2s var(--md-mech);
+}
+
+.tx-cell.is-on {
+  background: var(--md-ink);
+}
+
+.tx-card.is-offline .tx-cell.is-on {
+  background: var(--md-ink-2);
+}
+
+.tx-ledger {
+  margin-top: auto;
+}
+
+.tx-ledger li {
+  padding: 0.55rem 0;
+}
+
+.tx-ledger li > span:first-child {
+  font-family: var(--md-font-text);
+  font-size: 0.74rem;
+}
+
+.level {
+  display: block;
+  width: 118px;
+  height: 6px;
+  background: var(--md-chip);
+  overflow: hidden;
+}
+
+.level > i {
+  display: block;
+  width: 0;
+  height: 100%;
+  background: var(--md-ink);
+  transition: width 0.18s var(--md-snap);
+}
+
+.tx-empty {
+  margin: 10px 0 0;
+  color: var(--md-ink-2);
+  font-family: var(--md-font-text);
+  font-size: 0.72rem;
+  line-height: 1.55;
+}
+
+
+.tone-controls{margin-top:12px;}
+.tone-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:9px;}
+.tone-heading b{font-size:.8rem;font-weight:600;}
+.tone-seg{grid-template-columns:repeat(3,minmax(0,1fr));}
+.tone-seg button{padding:.55rem .6rem;min-width:0;}
+.tone-seg button:disabled{cursor:not-allowed;opacity:.65;}
+.tone-action{display:flex;justify-content:flex-end;}
+.tx-card.is-offline .tone-controls{opacity:.78;}
+
+/* ---------- device + log ---------- */
+
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  gap: var(--app-gap);
+}
+
+.device-panel {
+  display: flex;
+  flex-direction: column;
+}
+
+.device-panel .md-ledger {
+  margin-top: 8px;
+}
+
+.device-panel .md-ledger li {
+  padding: 0.62rem 0;
+}
+
+.device-panel .md-ledger li > span:first-child {
+  font-family: var(--md-font-text);
+  font-size: 0.78rem;
+}
+
+.device-actions {
+  gap: 8px;
+}
+
+.device-actions .md-btn {
+  flex: 0 0 auto;
+}
+
+.log-panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 250px;
+  background: #161616;
+  border-color: #161616;
+  color: #ededed;
+}
+
+.log-panel::before {
+  background: var(--md-signal);
+}
+
+.log-panel > h2 {
+  color: #ededed;
+}
+
+.log-panel .md-eyebrow,
+.log-panel .panel-note {
+  color: #8f8f8f;
+}
+
+.log-panel pre {
+  flex: 1;
+  margin: 10px 0 0;
+  padding-top: 10px;
+  border-top: 1px solid #333;
+  overflow: auto;
+  max-height: 270px;
+  color: #cfcfcf;
+  font-family: var(--md-font-mono);
+  font-size: 0.68rem;
+  line-height: 1.75;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.log-panel pre .t {
+  color: var(--md-signal);
+}
+
+.log-panel pre .muted {
+  color: #8f8f8f;
+}
+
+/* ---------- footer ---------- */
+
+.app-footer {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-top: 34px;
+  padding: 14px 0 18px;
+  border-top: 1px solid var(--md-rule);
+  color: var(--md-ink-2);
+  font-family: var(--md-font-ui);
+  font-size: 0.58rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.footer-spacer {
+  flex: 1;
+}
+
+/* ---------- states ---------- */
+
+.md-btn[aria-busy='true'] {
+  pointer-events: none;
+}
+
+/* Disabled actions stay readable in both themes instead of fading into the
+   panel; the muted chip already says "not now". */
+.md-btn:disabled,
+.md-btn.go:disabled {
+  opacity: 1;
+  background: var(--md-chip);
+  color: var(--md-ink-2);
+}
+
+.md-cmdbar .util .md-btn:disabled {
+  color: var(--md-ink-2);
+  background: var(--md-chip);
+  cursor: not-allowed;
+}
+button:focus-visible, [role="slider"]:focus-visible, a:focus-visible {
+  outline: 2px solid var(--md-ink);
+  outline-offset: -3px;
+}
+.md-cmdbar :focus-visible { outline-color: var(--md-signal); }
+.md-cmdbar [aria-current="page"]:focus-visible { outline-color: var(--md-ink); }
+.is-dim {
+  color: var(--md-ink-2);
+}
+
+/* ---------- responsive ---------- */
+
+@media (max-width: 1120px) {
+  .board {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .panel-power {
+    grid-column: 1 / -1;
+    min-height: 0;
+  }
+
+  .panel-power .power-copy {
+    margin-top: 12px;
+  }
+
+  .hero-head {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  .hero-fields {
+    justify-content: flex-start;
+  }
+
+  .hero-field:first-child {
+    padding-left: 0;
+    border-left: 0;
+  }
+}
+
+@media (max-width: 860px) {
+  .board,
+  .tx-grid,
+  .split {
+    grid-template-columns: 1fr;
+  }
+
+  .hero h1 {
+    white-space: normal;
+  }
+
+  .hero h1 > span {
+    display: block;
+    margin-left: 0;
+    font-size: 0.62em;
+    margin-top: 0.1em;
+  }
+
+  .section-head {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  .section-head p {
+    text-align: left;
+  }
+
+  .md-cmdbar {
+    gap: 0 0.8rem;
+  }
+
+  .md-cmdbar nav a {
+    padding-inline: 0.6rem;
+  }
+
+  .brand-copy small {
+    display: none;
+  }
+}
+
+@media (max-width: 620px) {
+  main {
+    padding-top: 18px;
+  }
+
+  .md-cmdbar .util {
+    width: 100%;
+    justify-content: flex-end;
+    padding-bottom: 0.5rem;
+  }
+
+  .board {
+    gap: 12px;
+  }
+
+  .panel-gain,
+  .panel-channel,
+  .panel-power {
+    min-height: 0;
+    padding: 14px;
+  }
+
+  .readout b {
+    font-size: 3rem;
+  }
+
+  .channel-readout b {
+    font-size: 2rem;
+  }
+
+  .gain-ticks span {
+    font-size: 0.62rem;
+    padding: 2px 3px;
+  }
+
+  .gain-thumb {
+    width: 18px;
+    height: 26px;
+  }
+
+  .tx-main {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .tx-cells {
+    padding-bottom: 0;
+  }
+
+  .tx-cell {
+    width: 12px;
+    height: 20px;
+  }
+
+  .level {
+    width: 90px;
+  }
+
+  .app-footer {
+    font-size: 0.52rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .md-in-power,
+  .md-in-sweep {
+    animation: none !important;
+  }
+}
+#noticeAction {
+  background:var(--md-chip);
+  color:var(--md-ink);
+  font:700 22px/1 -apple-system;
+  min-width:36px;
+  min-height:36px;
+}
+#noticeAction:is(:hover,:focus-visible){background:var(--md-signal);color:var(--md-on-signal)}
+#noticeAction::before,#noticeAction::after{display:none}
+.md-cmdbar nav a small,.seg button.is-on small{opacity:1}
+.gain-slider[aria-disabled="true"]{pointer-events:none}
+.gain-slider[aria-disabled="true"] .gain-thumb,.gain-slider[aria-disabled="true"] .gain-fill{visibility:hidden}
+.switch:disabled{color:var(--md-ink-2)}
+</style></head>
+<body class="md">
+  <div class="md-tri md-in-sweep" aria-hidden="true"><i></i><i></i><i></i></div>
+
+  <header class="md-cmdbar">
+    <a class="brand" href="#overview" aria-label="Mic Series Mobile Receiver 电脑控制台">
+      <span class="seal" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square">
+          <path d="M6 10v4M10 7v10M14 9v6M18 11v2" />
+        </svg>
+      </span>
+      <span class="brand-copy">
+        <span class="brand-en">MIC SERIES</span>
+        <small>MOBILE RECEIVER</small>
+      </span>
+    </a>
+    <nav aria-label="分区">
+      <a href="#overview" data-nav="overview" aria-current="page">总览<small>Overview</small></a>
+      <a href="#transmitters" data-nav="transmitters">发射器<small>Transmitters</small></a>
+      <a href="#device" data-nav="device">设备<small>Device</small></a>
+      <a href="#log" data-nav="log">日志<small>Log</small></a>
+    </nav>
+    <div class="util">
+      <span class="link" id="linkPill"><i></i><span id="linkLabel">连接中</span></span>
+      <button class="md-btn small" id="reconnectBtn" type="button">重新检测</button>
+
+    </div>
+  </header>
+
+  <main id="top">
+    <div id="notice" class="md-notice app-notice" hidden>
+      <span id="noticeText"></span>
+      <button class="md-btn small" id="noticeAction" type="button" aria-label="关闭提示">×</button>
+    </div>
+
+    <section class="hero" id="overview" aria-labelledby="heroTitle">
+      <div class="hero-head">
+        <div class="hero-title">
+          <div class="md-eyebrow slash">// RECEIVER CONSOLE</div>
+          <h1 id="heroTitle">接收器<span>控制台</span></h1>
+          <p class="hero-sub">MIC SERIES MOBILE RECEIVER ｜ 不用拔到手机，在 macOS 上直接改设置。</p>
+        </div>
+        <div class="hero-fields" aria-label="接收器信息">
+          <div class="hero-field"><small>Firmware</small><b id="fwField">—</b></div>
+          <div class="hero-field"><small>Serial</small><b id="snField">—</b></div>
+          <div class="hero-field"><small>Link</small><b id="linkField">—</b></div>
+        </div>
+      </div>
+
+      <div class="board">
+        <section class="md-panel cut-br panel-gain md-in-power" style="--i:0" aria-labelledby="gainTitle">
+          <h2 id="gainTitle"><span class="md-pair"><span class="md-eyebrow">01 / Gain</span><span>增益</span></span><span class="panel-note">−12…+12 dB</span></h2>
+          <div class="readout"><b id="gainBig" data-fx-load>+6</b><span class="unit">dB</span></div>
+          <div class="gain-slider" id="gainSlider" role="slider" tabindex="0"
+               aria-label="接收器增益" aria-orientation="horizontal"
+               aria-valuemin="-12" aria-valuemax="12" aria-valuenow="6" aria-valuetext="+6 dB">
+            <div class="gain-rail" id="gainRail">
+              <div class="gain-fill" id="gainFill" aria-hidden="true"></div>
+              <div class="gain-current" id="gainCurrent" aria-hidden="true"></div>
+              <div class="gain-thumb" id="gainThumb" aria-hidden="true"><i></i></div>
+            </div>
+            <div class="gain-ticks" id="gainTicks" aria-hidden="true">
+              <span data-db="-12">−12</span>
+              <span data-db="-6">−6</span>
+              <span data-db="0">0</span>
+              <span data-db="6">+6</span>
+              <span data-db="12">+12</span>
+            </div>
+          </div>
+          <p class="panel-copy">拖动滑块选择，再点“应用增益”写入接收器；每档 6 dB。</p>
+          <div class="panel-foot">
+            <button class="md-btn go" id="applyGain" type="button" disabled>应用增益</button>
+            <span class="foot-note" id="gainNote">当前 +6 dB</span>
+          </div>
+        </section>
+
+        <section class="md-panel cut-br panel-channel md-in-power" style="--i:1" aria-labelledby="channelTitle">
+          <h2 id="channelTitle"><span class="md-pair"><span class="md-eyebrow">02 / Channel</span><span>声道</span></span><span class="panel-note">MONO / STEREO</span></h2>
+          <div class="readout channel-readout"><b id="channelBig" data-fx-load>MONO</b><span class="unit" id="channelUnit">单声道</span></div>
+          <div class="channel-diagram" id="channelDiagram" aria-hidden="true">
+            <svg viewBox="0 0 230 64" preserveAspectRatio="none">
+              <g class="diagram-mono">
+                <path d="M8 16 H74 L116 32 H158" />
+                <path d="M8 48 H74 L116 32" />
+                <rect class="node" x="158" y="27" width="9" height="9" />
+                <text x="174" y="36">MIX</text>
+              </g>
+              <g class="diagram-stereo">
+                <path d="M8 16 H158" />
+                <path d="M8 48 H158" />
+                <rect class="node" x="158" y="11" width="9" height="9" />
+                <rect class="node" x="158" y="43" width="9" height="9" />
+                <text x="174" y="20">L</text>
+                <text x="174" y="52">R</text>
+              </g>
+            </svg>
+          </div>
+          <div class="seg" id="channelSeg" role="group" aria-label="声道模式">
+            <button type="button" data-mode="0"><b>单声道</b><small>MONO / MIX</small></button>
+            <button type="button" data-mode="2"><b>立体声</b><small>STEREO / L·R</small></button>
+          </div>
+          <div class="panel-foot">
+            <button class="md-btn go" id="applyChannel" type="button" disabled>应用声道</button>
+            <span class="foot-note" id="channelNote">单声道会把两路混合</span>
+          </div>
+        </section>
+
+        <section class="md-panel cut-tr panel-power md-in-power" style="--i:2" aria-labelledby="powerTitle">
+          <h2 id="powerTitle"><span class="md-pair"><span class="md-eyebrow">03 / Power</span><span>电源与状态</span></span></h2>
+          <ul class="md-ledger power-ledger">
+            <li><span>降噪（硬件开关）</span><span class="md-field" id="ncState">—</span></li>
+            <li><span>USB 连接</span><span class="md-field" id="usbState">—</span></li>
+            <li><span>已连接发射器</span><span class="md-field" id="txCount">0 / 2</span></li>
+          </ul>
+          <p class="panel-copy power-copy">降噪档位由接收器侧面的 O / L / H 开关控制，软件只读取状态。</p>
+        </section>
+      </div>
+      <section class="md-panel cut-br extended-panel" id="rxSettings" aria-labelledby="rxSettingsTitle">
+        <h2 id="rxSettingsTitle"><span class="md-pair"><span class="md-eyebrow">RX / SETTINGS</span><span>接收器设置</span></span></h2>
+        <div class="settings-columns">
+          <div class="monitor-setting">
+            <label for="monitorGain">监听增益（RX）</label>
+            <div class="monitor-line"><input type="range" id="monitorGain" min="-12" max="12" step="1" value="0" disabled><b id="monitorReadout">—</b></div>
+            <div class="monitor-action"><button class="md-btn go small" id="applyMonitor" type="button" disabled>应用监听增益</button><span class="foot-note" id="monitorNote">等待设备</span></div>
+            <p class="panel-copy">监听音量调整，每档 1 dB，选择后点击应用。</p>
+          </div>
+          <ul class="md-ledger extended-ledger">
+            <li><span>安全音轨</span><button class="switch"  data-extra-switch="1" type="button" role="switch" aria-label="安全音轨" aria-checked="false" disabled><span class="track" aria-hidden="true"></span><span class="label">—</span></button></li>
+            <li><span>自动防爆音（防削波）</span><button class="switch"  data-extra-switch="2" type="button" role="switch" aria-label="自动防爆音" aria-checked="false" disabled><span class="track" aria-hidden="true"></span><span class="label">—</span></button></li>
+          </ul>
+        </div>
+      </section>
+    </section>
+
+    <section class="section" id="transmitters" aria-labelledby="txTitle">
+      <div class="section-head">
+        <div>
+          <div class="md-eyebrow slash">// 04 / TRANSMITTERS</div>
+          <h2 id="txTitle">发射器</h2>
+        </div>
+        <p>电量、充电、降噪、实时电平及设备身份由接收器转发。</p>
+      </div>
+      <div class="tx-grid" id="txGrid">
+        <article class="tx-card" data-tx="1">
+          <header class="tx-head">
+            <span class="tx-no">TX 01</span>
+            <span class="tx-product" data-f="product">—</span>
+            <span class="md-state" data-f="state">—</span>
+          </header>
+          <div class="tx-main">
+            <div class="tx-percent"><b data-f="percent">—</b><span>%</span><small data-f="gauge">电量 —/7</small></div>
+            <div class="tx-cells" data-f="cells" aria-hidden="true"></div>
+          </div>
+          <ul class="md-ledger tx-ledger">
+            <li><span>充电</span><span class="md-field" data-f="charging">—</span></li>
+            <li><span>降噪</span><span class="md-field" data-f="nc">—</span></li>
+            <li><span>输入电平</span><span class="tx-level-value"><span class="md-field" data-f="raw">—</span><span class="level"><i data-f="level"></i></span></span></li>
+            <li><span>固件</span><span class="md-field" data-f="fw">—</span></li>
+            <li><span>序列号</span><span class="md-field" data-f="serial">—</span></li>
+            <li><span>配对地址后缀</span><span class="md-field" data-f="suffix">—</span></li>
+          </ul>
+          <div class="tone-controls">
+            <div class="tone-heading"><b>音色预设</b><span class="foot-note" data-tone-status>设备离线</span></div>
+            <div class="seg tone-seg" role="group" aria-label="发射器音色预设">
+              <button type="button" data-tone="0" disabled><b>常规</b><small>REGULAR</small></button>
+              <button type="button" data-tone="1" disabled><b>饱满</b><small>RICH</small></button>
+              <button type="button" data-tone="2" disabled><b>明亮</b><small>BRIGHT</small></button>
+            </div>
+            <div class="tone-action"><button class="md-btn go small" type="button" data-apply-tone disabled>应用音色</button></div>
+          </div>
+          <p class="tx-empty" data-f="empty">打开发射器后会自动出现在这里。</p>
+        </article>
+        <article class="tx-card is-offline" data-tx="2">
+          <header class="tx-head">
+            <span class="tx-no">TX 02</span>
+            <span class="tx-product" data-f="product">未连接</span>
+            <span class="md-state" data-f="state">离线</span>
+          </header>
+          <div class="tx-main">
+            <div class="tx-percent"><b data-f="percent">—</b><span>%</span><small data-f="gauge">电量 —/7</small></div>
+            <div class="tx-cells" data-f="cells" aria-hidden="true"></div>
+          </div>
+          <ul class="md-ledger tx-ledger">
+            <li><span>充电</span><span class="md-field" data-f="charging">—</span></li>
+            <li><span>降噪</span><span class="md-field" data-f="nc">—</span></li>
+            <li><span>输入电平</span><span class="tx-level-value"><span class="md-field" data-f="raw">—</span><span class="level"><i data-f="level"></i></span></span></li>
+            <li><span>固件</span><span class="md-field" data-f="fw">—</span></li>
+            <li><span>序列号</span><span class="md-field" data-f="serial">—</span></li>
+            <li><span>配对地址后缀</span><span class="md-field" data-f="suffix">—</span></li>
+          </ul>
+          <div class="tone-controls">
+            <div class="tone-heading"><b>音色预设</b><span class="foot-note" data-tone-status>设备离线</span></div>
+            <div class="seg tone-seg" role="group" aria-label="发射器音色预设">
+              <button type="button" data-tone="0" disabled><b>常规</b><small>REGULAR</small></button>
+              <button type="button" data-tone="1" disabled><b>饱满</b><small>RICH</small></button>
+              <button type="button" data-tone="2" disabled><b>明亮</b><small>BRIGHT</small></button>
+            </div>
+            <div class="tone-action"><button class="md-btn go small" type="button" data-apply-tone disabled>应用音色</button></div>
+          </div>
+          <p class="tx-empty" data-f="empty">打开第二个发射器后会自动出现在这里。</p>
+        </article>
+      </div>
+      <section class="md-panel cut-br extended-panel" id="txSettings" aria-labelledby="txSettingsTitle">
+        <h2 id="txSettingsTitle"><span class="md-pair"><span class="md-eyebrow">TX / USB SHARED SETTINGS</span><span>发射器共用设置</span></span></h2>
+        <div class="settings-columns">
+          <ul class="md-ledger extended-ledger">
+            <li><span>低切</span><button class="switch"  data-extra-switch="5" type="button" role="switch" aria-label="TX 低切" aria-checked="false" disabled><span class="track" aria-hidden="true"></span><span class="label">—</span></button></li>
+            <li><span>15 分钟自动关机（TX）</span><button class="switch" id="txAutoSettings" data-extra-switch="3" type="button" role="switch" aria-label="TX 自动关机" aria-checked="false" disabled><span class="track" aria-hidden="true"></span><span class="label">—</span></button></li>
+            <li><span>关闭指示灯</span><button class="switch"  data-extra-switch="4" type="button" role="switch" aria-label="关闭 TX 指示灯" aria-checked="false" disabled><span class="track" aria-hidden="true"></span><span class="label">—</span></button></li>
+          </ul>
+          <ul class="md-ledger extended-ledger">
+            <li><span>自适应增益 · 防削波</span><span class="md-field tx-model-state">未报告</span></li>
+            <li><span>自适应增益 · 响度均衡</span><span class="md-field tx-model-state">未报告</span></li>
+            <li><span>作用范围</span><span class="md-field">USB 全部发射器</span></li>
+          </ul>
+        </div>
+        <p class="panel-copy" id="txSettingsNote">仅在兼容的单发射器连接时可调节。</p>
+      </section>
+    </section>
+
+    <section class="section split" id="device" aria-labelledby="deviceTitle">
+      <section class="md-panel device-panel" aria-labelledby="deviceTitle">
+        <h2 id="deviceTitle"><span class="md-pair"><span class="md-eyebrow">05 / Device</span><span>接收器</span></span></h2>
+        <ul class="md-ledger">
+          <li><span>产品</span><span class="md-field" id="devProduct">—</span></li>
+          <li><span>固件</span><span class="md-field" id="devFw">—</span></li>
+          <li><span>序列号</span><span class="md-field" id="devSn">—</span></li>
+          <li><span>配对地址后缀</span><span class="md-field" id="devSuffix">—</span></li>
+          <li><span>RX 电量 / 充电</span><span class="md-field" id="devBattery">—</span></li>
+          <li><span>控制接口</span><span class="md-field" id="devDriver">—</span></li>
+          <li><span>连接方式</span><span class="md-field" id="devLink">—</span></li>
+        </ul>
+        <ul class="md-ledger app-ledger">
+          <li><span>USB 自动连接</span><button class="switch" id="autoUSB" aria-label="USB 自动连接" type="button" role="switch" aria-checked="false" disabled><span class="track" aria-hidden="true"></span><span class="label">—</span></button></li>
+          <li><span>登录时启动</span><button class="md-btn small" id="loginSettings" type="button" disabled>管理登录项…</button></li>
+        </ul>
+        <div class="panel-foot device-actions">
+          <button class="md-btn small" id="usbConnection" type="button" disabled>连接 USB</button>
+          <button class="md-btn small" id="copyDiag" type="button">复制诊断信息</button>
+          <button class="md-btn small" id="exportDiag" type="button">导出脱敏诊断…</button>
+          <button class="md-btn small danger" id="quitBtn" type="button">退出控制台</button>
+        </div>
+      </section>
+
+      <section class="md-panel log-panel" id="log" aria-labelledby="logTitle">
+        <h2 id="logTitle"><span class="md-pair"><span class="md-eyebrow">06 / Log</span><span>运行日志</span></span><span class="panel-note">LIVE</span></h2>
+        <pre id="logList" aria-live="polite">等待控制接口连接…</pre>
+      </section>
+    </section>
+
+    <footer class="app-footer">
+      <span>非官方工具 ｜ 协议来自社区逆向 ｜ 不包含 DJI 官方素材</span>
+      <span class="footer-spacer"></span>
+      <span>MIC SERIES MOBILE RECEIVER · macOS</span>
+      <span id="version">v@MICDECK_VERSION@</span>
+    </footer>
+  </main>
+
+  <script>if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+
+const $ = (sel, root = document) => root.querySelector(sel);
+const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+
+const els = {
+  linkPill: $('#linkPill'),
+  linkLabel: $('#linkLabel'),
+  linkField: $('#linkField'),
+  fwField: $('#fwField'),
+  snField: $('#snField'),
+  notice: $('#notice'),
+  noticeText: $('#noticeText'),
+  noticeAction: $('#noticeAction'),
+  gainBig: $('#gainBig'),
+  gainSlider: $('#gainSlider'),
+  gainRail: $('#gainRail'),
+  gainThumb: $('#gainThumb'),
+  gainTicks: $('#gainTicks'),
+  gainNote: $('#gainNote'),
+  applyGain: $('#applyGain'),
+  channelBig: $('#channelBig'),
+  channelUnit: $('#channelUnit'),
+  channelSeg: $('#channelSeg'),
+  channelDiagram: $('#channelDiagram'),
+  channelNote: $('#channelNote'),
+  applyChannel: $('#applyChannel'),
+  ncState: $('#ncState'),
+  usbState: $('#usbState'),
+  txCount: $('#txCount'),
+  devProduct: $('#devProduct'),
+  devFw: $('#devFw'),
+  devSn: $('#devSn'),
+  devDriver: $('#devDriver'),
+  devLink: $('#devLink'),
+  logList: $('#logList'),
+  copyDiag: $('#copyDiag'),
+  quitBtn: $('#quitBtn'),
+  reconnectBtn: $('#reconnectBtn'),
+
+  version: $('#version'),
+};
+
+const GAIN_VALUES = [-12, -6, 0, 6, 12];
+
+const state = {
+  snap: null,
+  selectedGain: 6,
+  selectedChannel: 0,
+  dirtyGain: false,
+  gainDragging: false,
+  dirtyChannel: false,
+  busy: false,
+  offline: false,
+  pendingMonitor: null,
+  pendingTone: {},
+  logKey: '',
+  firstState: true,
+  pollTimer: 0,
+};
+
+function fmtGain(value) {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return '—';
+  return n > 0 ? `+${n}` : n < 0 ? `−${Math.abs(n)}` : '0';
+}
+
+function fmtChannel(value) {
+  if (value === 0) return 'MONO';
+  if (value === 2) return 'STEREO';
+  return value == null ? '—' : `MODE ${value}`;
+}
+
+function channelName(value) {
+  if (value === 0) return '单声道';
+  if (value === 2) return '立体声';
+  return value == null ? '—' : `模式 ${value}`;
+}
+
+function gainIndex(value) {
+  let best = 0;
+  let distance = Infinity;
+  GAIN_VALUES.forEach((candidate, index) => {
+    const delta = Math.abs(Number(value) - candidate);
+    if (delta < distance) {
+      distance = delta;
+      best = index;
+    }
+  });
+  return best;
+}
+
+function gainFromRatio(ratio) {
+  const clamped = Math.max(0, Math.min(1, ratio));
+  return GAIN_VALUES[Math.round(clamped * (GAIN_VALUES.length - 1))];
+}
+
+function syncGain() {
+  const rx = state.snap?.receiver;
+  const current = rx?.gain_db;
+  const shown = state.dirtyGain ? state.selectedGain : current ?? state.selectedGain;
+  const shownIndex = gainIndex(shown);
+  const currentIndex = current == null ? shownIndex : gainIndex(current);
+
+  els.gainBig.textContent = current == null && !state.dirtyGain ? '—' : fmtGain(shown);
+  els.gainSlider.style.setProperty('--pos', shownIndex);
+  els.gainSlider.style.setProperty('--cur', currentIndex);
+  if (!state.gainDragging) {
+    els.gainSlider.style.setProperty(
+      '--x',
+      (shownIndex / (GAIN_VALUES.length - 1)).toFixed(4),
+    );
+  }
+  els.gainSlider.setAttribute('aria-valuenow', String(GAIN_VALUES[shownIndex]));
+  els.gainSlider.setAttribute('aria-valuetext', `${fmtGain(GAIN_VALUES[shownIndex])} dB`);
+  $$('span', els.gainTicks).forEach((tick, index) => {
+    tick.classList.toggle('is-on', index === shownIndex);
+  });
+
+  if (state.dirtyGain) {
+    els.gainNote.textContent = `待写入 ${fmtGain(state.selectedGain)} dB`;
+  } else if (current != null) {
+    els.gainNote.textContent = `当前 ${fmtGain(current)} dB`;
+  } else {
+    els.gainNote.textContent = '等待接收器';
+  }
+}
+
+function syncChannel() {
+  const rx = state.snap?.receiver;
+  const current = rx?.channel;
+  const shown = state.dirtyChannel ? state.selectedChannel : current ?? state.selectedChannel;
+  els.channelBig.textContent = current == null && !state.dirtyChannel ? '—' : fmtChannel(shown);
+  els.channelUnit.textContent = current == null && !state.dirtyChannel ? '—' : channelName(shown);
+  els.channelDiagram.classList.toggle('is-stereo', shown === 2);
+  for (const button of $$('button', els.channelSeg)) {
+    button.classList.toggle('is-on', Number(button.dataset.mode) === shown);
+  }
+  if (state.dirtyChannel) {
+    els.channelNote.textContent = `待写入 · ${channelName(state.selectedChannel)}`;
+  } else if (shown === 2) {
+    els.channelNote.textContent = 'TX1 左 / TX2 右';
+  } else {
+    els.channelNote.textContent = '两路混合为单声道';
+  }
+}
+
+function syncPower(s) {
+  const rx = s.receiver;
+  if (rx.nc == null) {
+    els.ncState.textContent = '—';
+  } else if (!rx.nc) {
+    els.ncState.textContent = '关';
+  } else {
+    const level = rx.nc_level === 1 ? ' · 弱' : rx.nc_level === 2 ? ' · 强' : '';
+    els.ncState.textContent = rx.nc_level === 1 ? "L · 弱" : rx.nc_level === 2 ? "H · 强" : "开";
+  }
+
+  els.usbState.textContent = rx.usb == null ? '—' : rx.usb ? '已连接' : '否';
+  els.txCount.textContent = `${rx.connected?.length ?? 0} / 2`;
+}
+
+function buildCells(card) {
+  const host = $('[data-f="cells"]', card);
+  if (host.childElementCount) return;
+  for (let i = 0; i < 7; i += 1) {
+    const cell = document.createElement('span');
+    cell.className = 'tx-cell';
+    host.append(cell);
+  }
+}
+
+function selectGain(value) {
+  state.selectedGain = Number(value);
+  const current = state.snap?.receiver?.gain_db;
+  state.dirtyGain = current !== state.selectedGain;
+  syncGain();
+  updateButtons();
+}
+
+function selectChannel(value) {
+  state.selectedChannel = Number(value);
+  const current = state.snap?.receiver?.channel;
+  state.dirtyChannel = current !== state.selectedChannel;
+  syncChannel();
+  updateButtons();
+}
+
+function wireNav() {
+  const links = $$('[data-nav]');
+  const sections = links
+    .map((link) => document.querySelector(link.getAttribute('href')))
+    .filter(Boolean);
+  let ticking = false;
+  const update = () => {
+    ticking = false;
+    let current = sections[0];
+    for (const section of sections) {
+      if (section.getBoundingClientRect().top <= 140) current = section;
+    }
+    if (!current) return;
+    if(innerHeight+scrollY>=document.body.scrollHeight-1 && scrollY>0)current=sections.at(-1)
+    if(navTarget)current=navTarget
+    for (const link of links) {
+      if (link.getAttribute('href') === `#${current.id}`) link.setAttribute('aria-current', 'page');
+      else link.removeAttribute('aria-current');
+    }
+  };
+  addEventListener('scroll', () => {
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(update);
+  }, { passive: true });
+  update();
+}
+
+function wireEvents() {
+  let draggingGain = false;
+
+  const gainRatioFromPointer = (event) => {
+    const rect = els.gainRail.getBoundingClientRect();
+    return Math.max(0, Math.min(1, (event.clientX - rect.left) / Math.max(1, rect.width)));
+  };
+
+  // While the pointer is down the cap and the yellow fill follow it exactly.
+  // The nearest 6 dB step is used for the readout/ticks; the cap snaps only
+  // when the pointer is released.
+  const previewGainAt = (ratio) => {
+    els.gainSlider.style.setProperty('--x', ratio.toFixed(4));
+    selectGain(gainFromRatio(ratio));
+  };
+
+  const endGainDrag = (event, cancelled) => {
+    if (!draggingGain) return;
+    draggingGain = false;
+    state.gainDragging = false;
+    els.gainSlider.classList.remove('is-dragging');
+    const value = cancelled
+      ? state.selectedGain
+      : gainFromRatio(gainRatioFromPointer(event));
+    selectGain(value);
+    try {
+      if (els.gainSlider.hasPointerCapture(event.pointerId)) {
+        els.gainSlider.releasePointerCapture(event.pointerId);
+      }
+    } catch (error) {
+      // ignore
+    }
+  };
+
+  els.gainSlider.addEventListener('pointerdown', (event) => {
+    if (event.button !== 0) return;
+    draggingGain = true;
+    state.gainDragging = true;
+    els.gainSlider.classList.add('is-dragging');
+    try {
+      els.gainSlider.setPointerCapture(event.pointerId);
+    } catch (error) {
+      // ignore
+    }
+    previewGainAt(gainRatioFromPointer(event));
+    event.preventDefault();
+  });
+
+  els.gainSlider.addEventListener('pointermove', (event) => {
+    if (!draggingGain) return;
+    previewGainAt(gainRatioFromPointer(event));
+    event.preventDefault();
+  });
+
+  els.gainSlider.addEventListener('pointerup', (event) => endGainDrag(event, false));
+  els.gainSlider.addEventListener('pointercancel', (event) => endGainDrag(event, true));
+
+  els.gainSlider.addEventListener('keydown', (event) => {
+    let next = gainIndex(state.selectedGain);
+    if (event.key === 'ArrowLeft' || event.key === 'ArrowDown') next -= 1;
+    else if (event.key === 'ArrowRight' || event.key === 'ArrowUp') next += 1;
+    else if (event.key === 'Home') next = 0;
+    else if (event.key === 'End') next = GAIN_VALUES.length - 1;
+    else return;
+    event.preventDefault();
+    next = Math.max(0, Math.min(GAIN_VALUES.length - 1, next));
+    selectGain(GAIN_VALUES[next]);
+  });
+
+  els.channelSeg.addEventListener('click', (event) => {
+    const button = event.target.closest('button[data-mode]');
+    if (button) selectChannel(button.dataset.mode);
+  });
+ }
+let navTarget=null
+for(const link of $$('[data-nav],.brand')){
+ link.onclick=e=>{
+ e.preventDefault()
+ const section=$(link.getAttribute('href'))
+ navTarget=section
+ for(const item of $$("[data-nav]")){if(item===link)item.setAttribute("aria-current","page");else item.removeAttribute("aria-current")}
+ scrollTo(0,section.id==='overview'?0:section.offsetTop-document.querySelector('.md-cmdbar').offsetHeight-24)
+ }
+}
+for(const event of ['wheel','touchstart','keydown'])addEventListener(event,()=>{navTarget=null})
+wireNav()
+wireEvents()
+els.reconnectBtn.onclick=()=>window.webkit.messageHandlers.deck.postMessage("detect")
+
+
+const postAction=(action)=>window.webkit.messageHandlers.deck.postMessage(action)
+els.copyDiag.onclick=()=>postAction("copyDiag")
+$("#exportDiag").onclick=()=>postAction("exportDiag")
+els.quitBtn.onclick=()=>postAction("quit")
+$("#usbConnection").onclick=()=>postAction("usbConnection")
+$("#autoUSB").onclick=()=>postAction("autoUSB")
+$("#loginSettings").onclick=()=>postAction("loginSettings")
+let noticeKey='', noticeTimer
+function dismiss(){
+ clearTimeout(noticeTimer)
+ els.notice.hidden=true
+}
+els.noticeAction.onclick=dismiss
+function notify(s){
+ const key=JSON.stringify([s.event,s.msg])
+ if(key===noticeKey)return
+ noticeKey=key
+ dismiss()
+ if(!s.msg)return
+ els.noticeText.textContent=s.msg
+ els.notice.hidden=false
+ els.notice.dataset.flag=s.busy?'处理中':s.msg.startsWith('设备已确认')||s.msg.startsWith('检测完成')||s.demo?'确认':'注意'
+ if(s.msg.startsWith('设备已确认')||s.msg.startsWith('模拟操作')||s.msg.startsWith('检测完成'))noticeTimer=setTimeout(dismiss,2000)
+}
+function consoleNotice(message){
+ dismiss();els.noticeText.textContent=message;els.notice.dataset.flag='确认';els.notice.hidden=false;noticeTimer=setTimeout(dismiss,2000)
+}
+let writes=0
+let extraWrites=0
+function setSwitch(button,value,enabled,labelOverride){
+ const known=value===0||value===1||typeof value==='boolean'
+ button.setAttribute('aria-checked',String(known&&!!value))
+ button.querySelector('.label').textContent=labelOverride??(known?(value?'开':'关'):'—')
+ button.disabled=!enabled||!known
+}
+function syncExtras(){
+ const s=state.snap
+ const values=s?.extra??[], supported=s?.extraSupported??[], ready=s?.extraReady??[]
+ for(const b of $$('[data-extra-switch]')){
+   const i=Number(b.dataset.extraSwitch)
+   const v=values[i]
+   setSwitch(b,v,!!s?.connected&&!state.busy&&!!ready[i],!supported[i]&&s?.connected&&v!=null?'暂不可调':undefined)
+ }
+ const current=values[0]
+ if(!s?.connected||!supported[0]||state.pendingMonitor===current)state.pendingMonitor=null
+ const available=!!s?.connected&&!!supported[0]&&Number.isInteger(current)
+ const editable=available&&!state.busy&&!!ready[0]
+ const monitor=$('#monitorGain'), value=state.pendingMonitor??current
+ monitor.disabled=!editable
+ if(Number.isInteger(value))monitor.value=String(value)
+ $('#monitorReadout').textContent=available?fmtGain(value)+' dB':'—'
+ $('#applyMonitor').disabled=!editable||state.pendingMonitor===null
+ $('#monitorNote').textContent=available?(state.pendingMonitor===null?'当前 '+fmtGain(current)+' dB':'待写入 '+fmtGain(value)+' dB'):(s?.connected?'暂不可调':'等待设备')
+ for(const x of $$('.tx-model-state'))x.textContent=s?.connected?((s.txModels?.length>0&&s.txModels.every(x=>x==='DJI Mic Mini 2'))||s.demo?'不支持（Mini 2S 功能）':'当前机型暂不可用'):'设备离线'
+ $('#txSettingsNote').textContent=s?.connected&&s.txCount===1&&supported[5]?'单发射器连接 · 设置由菜单栏同步':'仅在兼容的单发射器连接时可调节。'
+}
+function syncApp(s){
+ const enabled=!s.demo&&!s.appBusy&&(!s.connected||!state.busy)
+ $('#usbConnection').textContent=s.connected?'断开 USB':'重新连接 USB'
+ $('#usbConnection').disabled=!enabled
+ setSwitch($('#autoUSB'),s.appAutoUSB,enabled)
+ $('#loginSettings').disabled=!!s.demo
+ els.copyDiag.disabled=!!s.demo
+ $('#exportDiag').disabled=!!s.demo
+}
+function writeExtra(index,value){
+ const ready=state.snap?.connected&&!state.busy&&state.snap.extraReady?.[index]
+ if(!ready||!Number.isInteger(value))return
+ state.busy=true
+ updateButtons()
+ extraWrites++
+ window.webkit.messageHandlers.deck.postMessage({extra:index,value})
+}
+for(const button of $$('[data-extra-switch]'))button.onclick=()=>{
+ const index=Number(button.dataset.extraSwitch), v=state.snap?.extra?.[index]
+ if(v===0||v===1)writeExtra(index,1-v)
+}
+$('#monitorGain').oninput=e=>{
+ const value=Number(e.target.value)
+ state.pendingMonitor=value===state.snap?.extra?.[0]?null:value
+ syncExtras()
+}
+$('#applyMonitor').onclick=()=>{
+ if(state.pendingMonitor===null)return
+ const value=state.pendingMonitor;state.pendingMonitor=null;writeExtra(0,value)
+}
+const TONE_NAMES=['常规','饱满','明亮']
+function syncTones(){
+ const snap=state.snap
+ for(const card of $$('[data-tx]')){
+    const slot=Number(card.dataset.tx), tx=snap?.tx?.find(t=>t[0]===slot)
+    const mode=tx?.[10], supported=!!tx?.[11]
+    const available=Number.isInteger(mode)&&mode>=0&&mode<=2
+    const enabled=!!snap?.connected&&!state.busy&&available&&supported&&!!tx?.[12]
+    if(!available||!supported||state.pendingTone[slot]===mode)delete state.pendingTone[slot]
+    const shown=state.pendingTone[slot]??mode
+    $$('.tone-seg button',card).forEach(b=>{
+       b.disabled=!enabled;b.classList.toggle('is-on',available&&Number(b.dataset.tone)===shown)
+       b.setAttribute('aria-pressed',String(available&&Number(b.dataset.tone)===shown))
+    })
+    $('[data-apply-tone]',card).disabled=!enabled||state.pendingTone[slot]===undefined
+    $('[data-tone-status]',card).textContent=!tx?'设备离线':!available?'未报告':!supported?'暂不可调 · '+TONE_NAMES[mode]:state.pendingTone[slot]!==undefined?'待应用 · '+TONE_NAMES[shown]:'当前 · '+TONE_NAMES[mode]
+ }
+}
+for(const card of $$('[data-tx]')){
+ const slot=Number(card.dataset.tx)
+ for(const b of $$('[data-tone]',card))b.onclick=()=>{
+    if(b.disabled)return
+    const t=state.snap?.tx?.find(t=>t[0]===slot); if(!t?.[12])return
+    const mode=Number(b.dataset.tone)
+    if(mode===t[10])delete state.pendingTone[slot];else state.pendingTone[slot]=mode
+    syncTones()
+ }
+ $('[data-apply-tone]',card).onclick=()=>{
+    const t=state.snap?.tx?.find(t=>t[0]===slot),mode=state.pendingTone[slot]
+    if(!t?.[12]||state.busy||mode===undefined)return
+    delete state.pendingTone[slot];state.busy=true;updateButtons()
+    window.webkit.messageHandlers.deck.postMessage({tone:slot,mode})
+ }
+}
+function updateButtons(){
+ const ready=state.snap?.connected && !state.busy
+ els.applyGain.disabled=!ready||!state.dirtyGain
+ els.applyChannel.disabled=!ready||!state.dirtyChannel
+ syncExtras()
+ syncTones()
+ if(state.snap)syncApp(state.snap)
+}
+function write(index){
+ if(!state.snap?.connected || state.busy)return
+ state.busy=true
+ updateButtons()
+ writes++
+ window.webkit.messageHandlers.deck.postMessage(index)
+}
+els.applyGain.onclick=()=>{
+ if(!state.dirtyGain)return
+ state.dirtyGain=false
+ write(GAIN_VALUES.indexOf(state.selectedGain))
+}
+els.applyChannel.onclick=()=>{
+ if(!state.dirtyChannel)return
+ state.dirtyChannel=false
+ write(state.selectedChannel===2?6:5)
+}
+let lastMessage=''
+function render(s){
+ const [gain,channel]=s.selected
+ els.reconnectBtn.disabled=!!s.busy
+ const connected=s.demo||s.label==='RX 在线'
+ const rx={gain_db:GAIN_VALUES[gain],channel:channel===5?0:channel===6?2:null,
+ nc:s.nc==='—'?null:s.nc!=='O',
+ nc_level:s.nc==='L'?1:s.nc==='H'?2:0,connected:s.tx,usb:s.demo?true:s.usb}
+ state.snap={receiver:rx,connected,busy:!s.enabled,extra:s.extra,extraReady:s.extraReady,extraSupported:s.extraSupported,model:s.product,demo:s.demo,tx:s.tx,txCount:s.tx.length,txModels:s.tx.map(t=>t[6]),appAutoUSB:s.appAutoUSB,appBusy:!!s.busy}
+ state.busy=!s.enabled
+ if(!connected||rx.gain_db===state.selectedGain)state.dirtyGain=false
+ if(!connected||rx.channel===state.selectedChannel)state.dirtyChannel=false
+ if(!state.dirtyGain&&rx.gain_db!=null)state.selectedGain=rx.gain_db
+ if(!state.dirtyChannel&&rx.channel!=null)state.selectedChannel=rx.channel
+ syncGain()
+ syncChannel()
+ syncPower(state.snap)
+ updateButtons()
+ if(state.dirtyGain)els.gainNote.textContent+=' · 当前 '+fmtGain(rx.gain_db)+' dB'
+ if(state.dirtyChannel)els.channelNote.textContent+=' · 当前 '+fmtChannel(rx.channel)
+ els.linkLabel.textContent=s.demo?s.label:connected?'已连接':s.label
+ els.linkPill.classList.toggle('is-online',connected)
+ els.linkField.textContent=els.devLink.textContent=connected?'USB · MI_06':'—'
+ els.fwField.textContent=els.devFw.textContent=s.fw??'—'
+ els.devProduct.textContent=s.product||'—'
+ els.snField.textContent=els.devSn.textContent=s.serial||'—'
+ $('#devSuffix').textContent=s.suffix??'—'
+ $('#devBattery').textContent=s.rxBattery>0?s.rxBattery+' / 7 · —':'—'
+ els.devDriver.textContent=connected?'IOUSBHost':'—'
+ els.gainSlider.setAttribute("aria-disabled",String(!connected))
+ els.gainSlider.tabIndex=connected?0:-1
+ for(const b of $$('button',els.channelSeg))b.disabled=!connected
+ if(!connected){
+ els.gainSlider.removeAttribute('aria-valuenow')
+ els.gainSlider.removeAttribute('aria-valuetext')
+ els.gainSlider.querySelectorAll('.is-on').forEach(el=>el.classList.remove('is-on'))
+ for(const b of $$('button',els.channelSeg))b.classList.remove('is-on')
+ }
+ els.version.textContent='MicDeck v@MICDECK_VERSION@'
+ for(const card of $$('[data-tx]')){
+ const tx=s.tx.find(t=>t[0]===Number(card.dataset.tx))
+ buildCells(card)
+ card.classList.toggle('is-online',!!tx)
+ card.classList.toggle('is-offline',!tx)
+ const field=k=>$('[data-f="'+k+'"]',card)
+ field('state').textContent=tx?.[2]?'充电中':tx?'在线':'离线'
+ field('product').textContent=tx?(tx[6]||'—'):'未连接'
+ field('percent').textContent=tx?.[4]??'—'
+ field('percent').title='根据设备电量档位估算'
+ field('gauge').textContent='电量 '+(tx?.[1]??'—')+'/7'
+
+ field('charging').textContent=tx?.[2]==null?'—':tx[2]?'充电中':'否'
+ field('empty').hidden=!!tx
+ field('nc').textContent=tx?.[5]==null?'—':tx[5]?'开':'关'
+ field('level').style.width=(Math.max(0,Math.min(255,tx?.[3]??0))/255*100)+'%'
+ field('level').title='RAW '+(tx?.[3]??'—')
+ field('raw').textContent=tx?.[3]==null?'—':'RAW '+tx[3]
+ field('fw').textContent=tx?.[7]??'—'
+ field('serial').textContent=tx?.[8]??'—'
+ field('suffix').textContent=tx?.[9]??'—'
+ $$('.tx-cell',card).forEach((cell,i)=>cell.classList.toggle('is-on',tx?.[1]>0&&i<8-tx[1]))
+ }
+ const message=s.label+' '+s.msg
+ const logKey=JSON.stringify([s.event,message])
+ if(lastMessage!==logKey){
+ els.logList.textContent=(new Date().toLocaleTimeString()+' '+message+'\n'+(lastMessage?els.logList.textContent:'')).slice(0,4000)
+ lastMessage=logKey
+ }
+ notify(s)
+ return [els.gainBig.textContent,els.channelBig.textContent,writes].join(' / ')
+}
+</script></body></html>

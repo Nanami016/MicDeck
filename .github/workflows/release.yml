@@ -1,0 +1,94 @@
+name: Draft release
+on:
+  push:
+    tags: ['v*']
+
+permissions: {}
+concurrency:
+  group: micdeck-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.event.created && !github.event.deleted && !github.event.forced && github.ref_protected
+    runs-on: macos-15
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    outputs:
+      bundle: ${{ steps.upload.outputs.artifact-id }}
+    steps:
+      - name: Require a version tag on main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_REF_NAME" --jq .sha)" = "$GITHUB_SHA"
+          status=$(gh api "repos/$GITHUB_REPOSITORY/compare/$GITHUB_SHA...main" --jq .status)
+          [[ "$status" == identical || "$status" == ahead ]]
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Build from the source archive and verify
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          rustup toolchain install 1.96.0 --profile minimal --no-self-update
+          export RUSTUP_TOOLCHAIN=1.96.0
+          export PATH="$HOME/.cargo/bin:$PATH"
+          bash scripts/release.sh "$GITHUB_REF_NAME"
+      - id: upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: micdeck-${{ github.run_id }}-${{ github.run_attempt }}
+          path: dist/release/
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
+
+  draft:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.build.outputs.bundle }}
+          digest-mismatch: error
+          merge-multiple: true
+          path: release
+      - name: Check the three files before using the write token
+        working-directory: release
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          image="MicDeck-$GITHUB_REF_NAME-arm64.dmg"
+          source="MicDeck-$GITHUB_REF_NAME-source.tar.gz"
+          test -f "$image" && test -f "$source" && test -f SHA256SUMS
+          test "$(find . -mindepth 1 | wc -l)" -eq 3
+          test -z "$(find . -type l -print)"
+          sha256sum "$image" "$source" | diff - SHA256SUMS
+          gzip -dc "$source" > "$RUNNER_TEMP/source.tar"
+          test "$(git get-tar-commit-id < "$RUNNER_TEMP/source.tar")" = "$GITHUB_SHA"
+      - name: Create a new draft only
+        working-directory: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          tag="$GITHUB_REF_NAME"
+          test "$(gh api "repos/$GH_REPO/commits/$tag" --jq .sha)" = "$GITHUB_SHA"
+          existing=$(gh api --paginate "repos/$GH_REPO/releases?per_page=100" --jq '.[].tag_name')
+          if grep -Fxq "$tag" <<< "$existing"; then
+            echo "Release or draft already exists for $tag; inspect it manually." >&2
+            exit 1
+          fi
+          gh release create "$tag" --verify-tag --draft --title "MicDeck $tag" \
+            --notes "Apple Silicon · macOS 15+. Ad hoc signed; not notarized. See README for verification." \
+            "MicDeck-$tag-arm64.dmg" "MicDeck-$tag-source.tar.gz" SHA256SUMS

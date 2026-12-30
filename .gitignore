@@ -1,0 +1,14 @@
+# Generated build and distribution files
+/target/
+/dist/
+/node_modules/
+
+# Local development data
+.DS_Store
+*.log
+/.vscode/
+/.idea/
+/.private/
+.env
+.env.*
+!.env.example
