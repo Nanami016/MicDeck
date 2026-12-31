@@ -57,6 +57,6 @@ open dist/MicDeck.app
 
 ## 许可与致谢
 
-GPL-3.0-or-later。USB、DUML、状态、控制器和测试改编自 [Lavdeck](https://github.com/piedol/lavdeck/tree/b7b22ff3a311cca5388a509eb937d67868011aab)，Copyright 2026 piedol；界面与协议参考 [Windows 接收器控制台](https://github.com/GM350234/mic-series-mobile-receiver-control/tree/1c59b5772188c3667ed4bc05664b2b96ce018575)（MIT）及 [DJIMicTray](https://github.com/qqqqqf-q/DJIMicTray/tree/474f3f59c6543c9c427dcab4ccc02d6508e27c16)（dji-mic-mo，BSD 2-Clause）。界面使用 Saira 字体（SIL OFL 1.1）。MicDeck 的基础样式与应用图标为独立绘制；控制台保留 MIT 上游的产品布局与交互逻辑。未使用游戏官方素材或第三方轮廓 SVG。
+GPL-3.0-or-later。USB、DUML、状态、控制器和测试改编自 [piedol/lavdeck](https://github.com/piedol/lavdeck/tree/b7b22ff3a311cca5388a509eb937d67868011aab)，Copyright 2026 piedol；界面与协议参考 [GM350234/mic-series-mobile-receiver-control](https://github.com/GM350234/mic-series-mobile-receiver-control/tree/1c59b5772188c3667ed4bc05664b2b96ce018575)（MIT）及 [qqqqqf-q/DJIMicTray](https://github.com/qqqqqf-q/DJIMicTray/tree/474f3f59c6543c9c427dcab4ccc02d6508e27c16)（dji-mic-mo，BSD 2-Clause）。界面使用 Saira 字体（SIL OFL 1.1）。MicDeck 的基础样式与应用图标为独立绘制；控制台保留 MIT 上游的产品布局与交互逻辑。未使用游戏官方素材或第三方轮廓 SVG。
 
 完整许可和第三方署名见 [LICENSE](LICENSE) 与 [第三方声明](notices/THIRD_PARTY_NOTICES.md)。分发二进制时须按 GPL 提供对应源码及构建文件，保留许可和署名。MicDeck 与 DJI 无官方关联。
