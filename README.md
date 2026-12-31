@@ -2,9 +2,16 @@
 
 MicDeck 是面向 macOS 的非官方 DJI Mic Series Mobile Receiver 控制工具。提供原生菜单栏与独立的控制台，在同一 USB 控制会话中查看设备和管理参数，无需安装驱动或开启录音权限。
 
-![MicDeck 控制台与原生菜单栏演示](docs/media/micdeck-demo.gif)
+## 演示
 
-*界面演示采用模拟模式；双发射器状态为示例，不代表双 TX 实机已验证。*
+*模拟模式 · 一只 USB 接收器和一只模拟发射器，TX 2 离线。*
+
+<details>
+<summary>查看简短 GIF（双 TX 为模拟数据）</summary>
+
+![MicDeck 控制台与原生菜单栏模拟演示](docs/media/micdeck-demo.gif)
+
+</details>
 
 ## 功能
 
